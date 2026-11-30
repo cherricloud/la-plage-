@@ -51,6 +51,6 @@ Add one cron entry (cPanel → Cron Jobs, every minute):
 ## Next
 
 1. Bring in the current laplage.in tables (listings, prices, availability) and keep its existing `/backend/api` endpoints working.
-2. Booking page on laplage.in calling the Razorpay endpoints (backend done: order, verify, signed webhook, refunds).
+2. Style the booking pages (`/book`, `/stays/{slug}`) to match laplage.in and add photos from the current listings.
 3. Channex sandbox, mapping screen and certification.
 4. Rebuilt React front end with prerendered pages, `/stays/{slug}` addresses and redirects from `/roomdetails?id=`.
