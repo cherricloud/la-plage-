@@ -57,6 +57,9 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
     @if(auth()->user()->canAt('housekeeping', $property->id))
     <a href="{{ route('staff.housekeeping', $property) }}" @class(['on' => request()->routeIs('staff.housekeeping')])>Housekeeping</a>
     @endif
+    @if(auth()->user()->canAt('channels', $property->id))
+    <a href="{{ route('staff.channels', $property) }}" @class(['on' => request()->routeIs('staff.channels')])>Channels (OTAs)</a>
+    @endif
   </nav>
   <div class="right">
     @php($mine = \App\Models\Property::whereIn('id', auth()->user()->propertyIds())->orderBy('name')->get(['id','name']))

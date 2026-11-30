@@ -89,6 +89,29 @@ class ChannexProvider implements ChannelProvider
         $this->check($this->http($c)->post("/booking_revisions/{$revisionId}/ack"), 'acknowledge');
     }
 
+    /**
+     * What exists in the Channex account, for the mapping screen:
+     * ['properties' => [id => title], 'room_types' => [id => title], 'rate_plans' => [id => title]].
+     * Room types and rate plans are only listed once a Channex property is chosen.
+     */
+    public function catalog(ChannelConnection $c): array
+    {
+        $list = function (string $path, array $query = []) use ($c) {
+            $res = $this->http($c)->get($path, $query + ['pagination[limit]' => 100]);
+            $this->check($res, 'list '.$path);
+
+            return collect($res->json('data', []))->mapWithKeys(fn ($x) => [$x['id'] => $x['attributes']['title'] ?? $x['id']])->all();
+        };
+        $out = ['properties' => $list('/properties'), 'room_types' => [], 'rate_plans' => []];
+        if ($c->external_property_id) {
+            $f = ['filter[property_id]' => $c->external_property_id];
+            $out['room_types'] = $list('/room_types', $f);
+            $out['rate_plans'] = $list('/rate_plans', $f);
+        }
+
+        return $out;
+    }
+
     private function check($res, string $what): void
     {
         if (! $res->successful()) {
