@@ -25,5 +25,8 @@ interface ChannelProvider
      */
     public function pullBookings(ChannelConnection $c): array;
 
+    /** @return array{properties: array<string,string>, room_types: array<string,string>, rate_plans: array<string,string>} */
+    public function catalog(ChannelConnection $c): array;
+
     public function acknowledge(ChannelConnection $c, string $revisionId): void;
 }

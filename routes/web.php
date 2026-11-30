@@ -4,6 +4,7 @@ use App\Http\Controllers\Web\BookingPageController as B;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Staff\AuthController as StaffAuth;
 use App\Http\Controllers\Staff\StaffController as S;
+use App\Http\Controllers\Staff\ChannelController as Ch;
 
 Route::get('/', fn () => redirect('/book'));
 Route::get('/book', [B::class, 'search'])->name('book');
@@ -40,5 +41,9 @@ Route::middleware('auth')->prefix('staff')->group(function () {
         Route::post('calendar', [S::class, 'updateCalendar'])->middleware('property:rates')->name('staff.calendar.update');
         Route::get('housekeeping', [S::class, 'housekeeping'])->middleware('property:housekeeping')->name('staff.housekeeping');
         Route::post('rooms/{room}', [S::class, 'updateRoom'])->middleware('property:housekeeping')->name('staff.room');
+        Route::get('channels', [Ch::class, 'show'])->middleware('property:channels')->name('staff.channels');
+        Route::post('channels/connect', [Ch::class, 'connect'])->middleware('property:channels')->name('staff.channels.connect');
+        Route::post('channels/mappings', [Ch::class, 'mappings'])->middleware('property:channels')->name('staff.channels.mappings');
+        Route::post('channels/full-sync', [Ch::class, 'fullSync'])->middleware('property:channels')->name('staff.channels.sync');
     });
 });
