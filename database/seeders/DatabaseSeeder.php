@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Models\Property;
-use App\Models\TaxRule;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
@@ -12,12 +11,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // GST on accommodation from 22 Sep 2025: up to ₹7,500 per unit per night 5%, above that 18%.
-        // Confirm with your CA before going live.
-        TaxRule::insert([
-            ['category' => 'accommodation', 'sac_code' => '996311', 'min_amount' => 0, 'max_amount' => 7500, 'rate' => 5, 'effective_from' => '2025-09-22', 'effective_to' => null, 'created_at' => now(), 'updated_at' => now()],
-            ['category' => 'accommodation', 'sac_code' => '996311', 'min_amount' => 7500.01, 'max_amount' => null, 'rate' => 18, 'effective_from' => '2025-09-22', 'effective_to' => null, 'created_at' => now(), 'updated_at' => now()],
-        ]);
+        $this->call(TaxRuleSeeder::class);
 
         if (! app()->environment('local', 'testing')) {
             return;

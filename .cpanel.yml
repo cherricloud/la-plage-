@@ -1,0 +1,11 @@
+---
+# cPanel Git deployment ("Deploy HEAD Commit"). Copies the app next to its .env and runs database updates.
+deployment:
+  tasks:
+    - export APP=/home2/cherr1rk/laplage_pms
+    - export PHP=/opt/cpanel/ea-php83/root/usr/bin/php
+    - mkdir -p $APP/storage/framework/cache/data $APP/storage/framework/sessions $APP/storage/framework/views $APP/storage/logs $APP/bootstrap/cache
+    - /bin/cp -R app bootstrap config database public resources routes vendor artisan composer.json $APP/
+    - cd $APP && $PHP artisan migrate --force --no-interaction >> storage/logs/deploy.log 2>&1
+    - cd $APP && $PHP artisan db:seed --class=TaxRuleSeeder --force --no-interaction >> storage/logs/deploy.log 2>&1
+    - cd $APP && $PHP artisan optimize >> storage/logs/deploy.log 2>&1
