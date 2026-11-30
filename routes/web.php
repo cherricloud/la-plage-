@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Web\BookingPageController as B;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Staff\AuthController as StaffAuth;
+use App\Http\Controllers\Staff\StaffController as S;
 
 Route::get('/', fn () => redirect('/book'));
 Route::get('/book', [B::class, 'search'])->name('book');
@@ -14,3 +16,29 @@ Route::get('/booking/{code}', [B::class, 'done'])->name('book.done');
 
 Route::get('/setup', [\App\Http\Controllers\Web\SetupController::class, 'show']);
 Route::post('/setup', [\App\Http\Controllers\Web\SetupController::class, 'store'])->middleware('throttle:5,1');
+
+// Staff screens (front desk, calendar, housekeeping, invoices): one login, every property the user has a role at
+
+Route::get('/staff/login', [StaffAuth::class, 'show'])->name('login');
+Route::post('/staff/login', [StaffAuth::class, 'login'])->middleware('throttle:8,1');
+Route::post('/staff/logout', [StaffAuth::class, 'logout'])->name('logout');
+
+Route::middleware('auth')->prefix('staff')->group(function () {
+    Route::get('/', [S::class, 'home'])->name('staff.home');
+    Route::prefix('p/{property}')->group(function () {
+        Route::get('/', [S::class, 'today'])->middleware('property:view')->name('staff.today');
+        Route::get('reservations', [S::class, 'reservations'])->middleware('property:view')->name('staff.reservations');
+        Route::get('reservations/new', [S::class, 'newReservation'])->middleware('property:reservations')->name('staff.new');
+        Route::post('reservations', [S::class, 'storeReservation'])->middleware('property:reservations')->name('staff.store');
+        Route::get('reservations/{reservation}', [S::class, 'showReservation'])->middleware('property:view')->name('staff.reservation');
+        Route::post('reservations/{reservation}/{action}', [S::class, 'act'])->middleware('property:view')->name('staff.act');
+        Route::post('payments/{payment}/refund', [S::class, 'refund'])->middleware('property:refunds')->name('staff.refund');
+        Route::get('invoices/register.csv', [S::class, 'registerCsv'])->middleware('property:reports')->name('staff.register');
+        Route::get('invoices/{invoice}', [S::class, 'invoice'])->middleware('property:invoices')->name('staff.invoice');
+        Route::post('invoices/{invoice}/credit-note', [S::class, 'creditNote'])->middleware('property:refunds')->name('staff.credit');
+        Route::get('calendar', [S::class, 'calendar'])->middleware('property:view')->name('staff.calendar');
+        Route::post('calendar', [S::class, 'updateCalendar'])->middleware('property:rates')->name('staff.calendar.update');
+        Route::get('housekeeping', [S::class, 'housekeeping'])->middleware('property:housekeeping')->name('staff.housekeeping');
+        Route::post('rooms/{room}', [S::class, 'updateRoom'])->middleware('property:housekeeping')->name('staff.room');
+    });
+});

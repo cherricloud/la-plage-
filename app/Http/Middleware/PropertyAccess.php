@@ -19,7 +19,11 @@ class PropertyAccess
         $id = $property instanceof Property ? $property->id : (int) $property;
 
         if (! $user || $user->is_active === false || ! $user->canAt($ability, $id)) {
-            return response()->json(['message' => 'You do not have access to this for this property.'], 403);
+            $message = 'You do not have access to this for this property.';
+
+            return $request->expectsJson() || $request->is('api/*')
+                ? response()->json(['message' => $message], 403)
+                : abort(403, $message);
         }
 
         return $next($request);
