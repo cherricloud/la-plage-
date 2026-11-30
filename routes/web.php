@@ -15,6 +15,13 @@ Route::post('/stays/{slug}/book/{plan}', [B::class, 'hold'])->middleware('thrott
 Route::get('/booking/{code}/pay', [B::class, 'pay'])->name('book.pay');
 Route::get('/booking/{code}', [B::class, 'done'])->name('book.done');
 
+// Calendar link the OTAs read (secret token in the URL, no login)
+Route::get('/ical/{token}.ics', function (string $token, \App\Services\Ical\IcalSync $sync) {
+    $feed = \App\Models\IcalFeed::where('export_token', $token)->with('roomType')->firstOrFail();
+
+    return response($sync->export($feed), 200, ['Content-Type' => 'text/calendar; charset=utf-8', 'Cache-Control' => 'no-cache']);
+})->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:120,1');
+
 Route::get('/setup', [\App\Http\Controllers\Web\SetupController::class, 'show']);
 Route::post('/setup', [\App\Http\Controllers\Web\SetupController::class, 'store'])->middleware('throttle:5,1');
 
@@ -44,6 +51,8 @@ Route::middleware('auth')->prefix('staff')->group(function () {
         Route::get('channels', [Ch::class, 'show'])->middleware('property:channels')->name('staff.channels');
         Route::post('channels/connect', [Ch::class, 'connect'])->middleware('property:channels')->name('staff.channels.connect');
         Route::post('channels/mappings', [Ch::class, 'mappings'])->middleware('property:channels')->name('staff.channels.mappings');
+        Route::post('channels/ical', [Ch::class, 'saveIcal'])->middleware('property:channels')->name('staff.ical.save');
+        Route::post('channels/ical/sync', [Ch::class, 'syncIcal'])->middleware('property:channels')->name('staff.ical.sync');
         Route::post('channels/full-sync', [Ch::class, 'fullSync'])->middleware('property:channels')->name('staff.channels.sync');
     });
 });
