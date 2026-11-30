@@ -6,6 +6,7 @@
 @isset($done)
   <h1>Owner account created</h1>
   <p>This setup page is now switched off. Sign in to the staff app with this email and password.</p>
+  <p><a class="btn" href="{{ route('login') }}">Go to staff login</a></p>
 @else
   <h1>Create the owner login</h1>
   <p class="mute">Only shown once, before anyone has an account. The owner can see and manage every property.</p>
