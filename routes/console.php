@@ -24,3 +24,17 @@ Artisan::command('channel:pull', function (ChannelGateway $g) {
 Schedule::command('bookings:expire-holds')->everyMinute()->withoutOverlapping();
 Schedule::command('channel:push')->everyMinute()->withoutOverlapping();
 Schedule::command('channel:pull')->everyFiveMinutes()->withoutOverlapping();
+
+Artisan::command('legacy:import {--api=https://laplage.in/backend/api : Old public API for listings and calendar} {--bookings-from-db : Also copy future confirmed bookings from the "legacy" DB connection}', function (\App\Services\Legacy\LegacyImporter $imp) {
+    $api = rtrim($this->option('api'), '/');
+    $get = fn ($path) => \Illuminate\Support\Facades\Http::acceptJson()->timeout(60)->get("$api/$path")->throw()->json();
+
+    $imp->importRoomTypes($get('room-types?limit=5000'));
+    $imp->importAvailability($get('availability?limit=5000'));
+    if ($this->option('bookings-from-db')) {
+        $imp->importBookings(\Illuminate\Support\Facades\DB::connection('legacy')->table('bookings')->get());
+    }
+    foreach ($imp->report as $k => $v) {
+        $this->line(str_pad($k, 16).(is_array($v) ? count($v).($v ? "\n  ".implode("\n  ", $v) : '') : $v));
+    }
+})->purpose('Copy listings, prices, blocked dates and future bookings from the current laplage.in backend');

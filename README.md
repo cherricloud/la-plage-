@@ -50,7 +50,7 @@ Add one cron entry (cPanel → Cron Jobs, every minute):
 
 ## Next
 
-1. Bring in the current laplage.in tables (listings, prices, availability) and keep its existing `/backend/api` endpoints working.
+1. Run `php artisan legacy:import` (listings, weekend and date prices, blocked dates from the public API; add `--bookings-from-db` with LEGACY_DB_* set to copy future confirmed bookings). The old `/backend/api` keeps serving the current site until the new pages replace it.
 2. Style the booking pages (`/book`, `/stays/{slug}`) to match laplage.in and add photos from the current listings.
 3. Channex sandbox, mapping screen and certification.
 4. Rebuilt React front end with prerendered pages, `/stays/{slug}` addresses and redirects from `/roomdetails?id=`.
