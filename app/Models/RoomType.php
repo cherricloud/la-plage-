@@ -12,6 +12,8 @@ class RoomType extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'photos' => 'array',
+        'amenities' => 'array',
         'base_price' => 'decimal:2',
         'extra_adult_price' => 'decimal:2',
         'extra_child_price' => 'decimal:2',

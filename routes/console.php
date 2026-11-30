@@ -33,10 +33,16 @@ Schedule::command('channel:push')->everyMinute()->withoutOverlapping();
 Schedule::command('channel:pull')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('channel:ical')->everyTenMinutes()->withoutOverlapping();
 
-Artisan::command('legacy:import {--api=https://laplage.in/backend/api : Old public API for listings and calendar} {--bookings-from-db : Also copy future confirmed bookings from the "legacy" DB connection}', function (\App\Services\Legacy\LegacyImporter $imp) {
+Artisan::command('legacy:import {--api=https://laplage.in/backend/api : Old public API for listings and calendar} {--details-only : Only refresh photos, amenities and descriptions} {--bookings-from-db : Also copy future confirmed bookings from the "legacy" DB connection}', function (\App\Services\Legacy\LegacyImporter $imp) {
     $api = rtrim($this->option('api'), '/');
     $get = fn ($path) => \Illuminate\Support\Facades\Http::acceptJson()->timeout(60)->get("$api/$path")->throw()->json();
 
+    if ($this->option('details-only')) {
+        $imp->importDetails($get('room-types?limit=5000'));
+        $this->line('room_types updated: '.$imp->report['room_types']);
+
+        return;
+    }
     $imp->importRoomTypes($get('room-types?limit=5000'));
     $imp->importAvailability($get('availability?limit=5000'));
     if ($this->option('bookings-from-db')) {

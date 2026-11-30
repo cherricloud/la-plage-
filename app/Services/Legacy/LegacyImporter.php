@@ -47,6 +47,33 @@ class LegacyImporter
         return $out;
     }
 
+    /** Photos, amenities and the facts line, as the booking pages show them. */
+    public static function details(array $r): array
+    {
+        $list = fn ($v) => array_values(array_filter(array_map(fn ($x) => is_string($x) ? trim($x) : ($x['url'] ?? $x['src'] ?? null), (array) ($v ?? [])), fn ($x) => is_string($x) && $x !== ''));
+
+        return [
+            'subtitle' => isset($r['room_subtitle']) ? Str::limit(trim((string) $r['room_subtitle']), 250, '') : null,
+            'photos' => array_values(array_filter($list($r['gallery_images'] ?? []), fn ($u) => str_starts_with($u, 'https://'))),
+            'amenities' => array_slice($list($r['room_amenities'] ?? []), 0, 60),
+            'bed_info' => isset($r['bed_type']) ? Str::limit((string) $r['bed_type'], 80, '') : null,
+            'size_label' => isset($r['room_size']) ? Str::limit((string) $r['room_size'], 40, '') : null,
+        ];
+    }
+
+    /** Refresh only photos and descriptions, leaving prices and calendars untouched. */
+    public function importDetails(iterable $rows): void
+    {
+        foreach ($rows as $raw) {
+            $r = self::normalize($raw);
+            $type = empty($r['id']) ? null : RoomType::where('legacy_id', $r['id'])->first();
+            if ($type) {
+                $type->update(self::details($r) + ['description' => $r['room_description'] ?? $type->description]);
+                $this->report['room_types']++;
+            }
+        }
+    }
+
     public function importRoomTypes(iterable $rows, int $horizonDays = 365): void
     {
         foreach ($rows as $raw) {
@@ -82,7 +109,7 @@ class LegacyImporter
                     'sort_order' => (int) ($r['display_order'] ?? 0),
                     'is_active' => (bool) ($r['is_active'] ?? true) && (($r['status'] ?? 'approved') === 'approved'),
                     'legacy_id' => $r['id'],
-                ];
+                ] + self::details($r);
                 $type ? $type->update($fields) : $type = RoomType::create($fields);
                 $this->report['room_types']++;
 
