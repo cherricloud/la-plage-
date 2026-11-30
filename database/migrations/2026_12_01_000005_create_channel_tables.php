@@ -8,6 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Clears tables left behind if an earlier run of this migration stopped half way (MySQL DDL is not transactional)
+        $this->down();
+
         // A property's link to a channel manager (Channex or Aiosell)
         Schema::create('channel_connections', function (Blueprint $table) {
             $table->id();
@@ -29,7 +32,7 @@ return new class extends Migration
             $table->unsignedBigInteger('local_id');
             $table->string('external_id', 64);
             $table->timestamps();
-            $table->unique(['channel_connection_id', 'local_type', 'local_id']);
+            $table->unique(['channel_connection_id', 'local_type', 'local_id'], 'channel_mappings_local_unique'); // default name is over MySQL's 64-char limit
         });
 
         // Outbox: every rate / availability / restriction change waits here until the provider accepts it
