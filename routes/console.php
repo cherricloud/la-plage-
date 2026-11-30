@@ -20,10 +20,18 @@ Artisan::command('channel:pull', function (ChannelGateway $g) {
     }
 })->purpose('Fetch new OTA bookings (safety net beside webhooks)');
 
+Artisan::command('channel:ical', function (\App\Services\Ical\IcalSync $sync) {
+    foreach (\App\Models\IcalFeed::whereNotNull('import_url')->with('property', 'roomType')->get() as $feed) {
+        $r = $sync->import($feed);
+        $this->info("feed #{$feed->id}: {$r['created']} new, {$r['cancelled']} released, ".count($r['errors']).' problem(s)');
+    }
+})->purpose('Read Airbnb / Booking.com / Agoda calendar links and block those dates');
+
 // cPanel cron: * * * * * php /home/.../artisan schedule:run
 Schedule::command('bookings:expire-holds')->everyMinute()->withoutOverlapping();
 Schedule::command('channel:push')->everyMinute()->withoutOverlapping();
 Schedule::command('channel:pull')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('channel:ical')->everyTenMinutes()->withoutOverlapping();
 
 Artisan::command('legacy:import {--api=https://laplage.in/backend/api : Old public API for listings and calendar} {--bookings-from-db : Also copy future confirmed bookings from the "legacy" DB connection}', function (\App\Services\Legacy\LegacyImporter $imp) {
     $api = rtrim($this->option('api'), '/');

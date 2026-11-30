@@ -2,8 +2,53 @@
 @section('title', 'Channels')
 @section('content')
 <h1>Channel manager · {{ $property->name }}</h1>
-<p class="mute" style="margin-top:-8px">Your prices, free rooms and rules go out to Airbnb, Booking.com, Agoda, MakeMyTrip and Goibibo through Channex, and their bookings come back here and block the room everywhere else.</p>
+<p class="mute" style="margin-top:-8px">Keeps your calendars in step, so a booking on one site closes those dates on the others and here.</p>
 
+<div class="card">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h2 style="margin:0">Calendar sync with Airbnb, Booking.com, Agoda (free)</h2>
+    <form method="post" action="{{ route('staff.ical.sync', $property) }}">@csrf<button class="btn sm ghost">Check OTA calendars now</button></form>
+  </div>
+  <p class="mute">Works in both directions for <b>dates only</b>. Prices and guest details stay on each OTA. OTA calendars are read here every 10 minutes; Airbnb and the others read ours every 15 minutes to a few hours, so a double booking is still possible in that gap.</p>
+  <details style="margin:8px 0 14px"><summary>How to set it up (5 minutes per listing)</summary>
+    <ol class="mute" style="margin:8px 0 0 18px;padding:0">
+      <li><b>Airbnb:</b> Listing → Availability → Connect calendars → <i>Connect another calendar</i>: paste <b>our link</b> from the Airbnb row below. Then <i>Export calendar</i>: copy Airbnb's link and paste it into the "Their link" box below.</li>
+      <li><b>Booking.com:</b> Extranet → Rates &amp; Availability → Sync calendars → Add calendar connection: paste our link, and copy Booking.com's export link into the box below.</li>
+      <li><b>Agoda:</b> in YCS look for calendar / iCal sync (Agoda offers it for homes; if you do not see it, skip Agoda).</li>
+      <li>Save. The page then shows how many bookings it read, or what went wrong.</li>
+    </ol>
+  </details>
+  <form method="post" action="{{ route('staff.ical.save', $property) }}">
+    @csrf
+    <div class="scroll"><table>
+      <thead><tr><th>Listing</th><th>OTA</th><th>Our link (paste into the OTA)</th><th>Their link (paste here)</th><th>Last check</th></tr></thead>
+      <tbody>
+      @foreach($types as $t)
+        @foreach(\App\Models\IcalFeed::CHANNELS as $ch => $label)
+        @php($f = $feeds[$t->id]->firstWhere('channel', $ch))
+        <tr>
+          <td>@if($loop->first)<b>{{ $t->name }}</b>@endif</td>
+          <td>{{ $label }}</td>
+          <td><input readonly value="{{ $f->exportUrl() }}" onclick="this.select()" aria-label="Our calendar link for {{ $label }}, {{ $t->name }}" style="font-size:12px;min-width:220px"></td>
+          <td><input name="import[{{ $f->id }}]" value="{{ $f->import_url }}" placeholder="https://…ics" aria-label="{{ $label }} calendar link for {{ $t->name }}" style="font-size:12px;min-width:220px"></td>
+          <td style="font-size:13px;min-width:160px">
+            @if(! $f->import_url)<span class="mute">not set</span>
+            @elseif($f->last_error)<span class="pill out_of_order">problem</span> <span style="color:var(--bad)">{{ \Illuminate\Support\Str::limit($f->last_error, 220) }}</span>
+            @elseif($f->last_synced_at)<span class="pill clean">ok</span> <span class="mute">{{ $f->last_event_count }} booking(s), {{ $f->last_synced_at->timezone('Asia/Kolkata')->format('d M H:i') }}</span>
+            @else<span class="mute">waiting</span>@endif
+          </td>
+        </tr>
+        @endforeach
+      @endforeach
+      </tbody>
+    </table></div>
+    <p><button class="btn gold">Save calendar links</button></p>
+  </form>
+</div>
+
+<details class="card">
+<summary style="font-size:18px">Full two-way sync with prices and guest details (Channex, paid, optional)</summary>
+<p class="mute">Only needed if you want prices, minimum stays and guest names to sync automatically. Leave this off to use the free calendar sync above.</p>
 <div class="stats">
   <div class="stat"><span class="mute">Status</span><b style="font-size:18px">{{ $c ? $statuses[$c->status] : 'Not connected' }}</b></div>
   <div class="stat"><span class="mute">Waiting to send</span><b>{{ $pending }}</b></div>
@@ -77,4 +122,5 @@
   @endif
 </div>
 @endif
+</details>
 @endsection

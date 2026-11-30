@@ -8,6 +8,9 @@ use App\Models\ChannelConnection;
 use App\Models\ChannelLog;
 use App\Models\ChannelMapping;
 use App\Models\ChannelOutbox;
+use App\Models\IcalFeed;
+use App\Services\Ical\IcalSync;
+use Illuminate\Support\Str;
 use App\Models\Property;
 use App\Services\Channels\ChannelGateway;
 use Carbon\CarbonImmutable;
@@ -40,6 +43,13 @@ class ChannelController extends Controller
             }
         }
         $types = $property->roomTypes()->with('ratePlans')->orderBy('sort_order')->get();
+        // Every listing gets an export link per OTA straight away, so the owner can paste it there first
+        foreach ($types as $t) {
+            foreach (array_keys(IcalFeed::CHANNELS) as $ch) {
+                IcalFeed::firstOrCreate(['room_type_id' => $t->id, 'channel' => $ch], ['property_id' => $property->id, 'export_token' => Str::random(40)]);
+            }
+        }
+        $feeds = IcalFeed::where('property_id', $property->id)->get()->groupBy('room_type_id');
 
         return view('staff.channels', [
             'property' => $property,
@@ -47,6 +57,7 @@ class ChannelController extends Controller
             'catalog' => $catalog,
             'catalogError' => $catalogError,
             'types' => $types,
+            'feeds' => $feeds,
             'statuses' => self::STATUSES,
             'otherKey' => ! $c && ChannelConnection::where('provider', 'channex')->whereNotNull('credentials')->exists(),
             'logs' => $c ? ChannelLog::where('channel_connection_id', $c->id)->orderByDesc('id')->limit(50)->get() : collect(),
@@ -127,6 +138,38 @@ class ChannelController extends Controller
         $this->queueFullSync($c);
 
         return back()->with('ok', 'Full sync queued. It goes out within a minute.');
+    }
+
+    /** Save the calendar links copied from the OTAs (empty = stop reading that one). */
+    public function saveIcal(Request $request, Property $property, IcalSync $sync)
+    {
+        $data = $request->validate(['import' => 'array', 'import.*' => ['nullable', 'url:https', 'max:1000']], ['import.*.url' => 'Calendar links must start with https://']);
+        $checked = [];
+        foreach ($data['import'] ?? [] as $feedId => $url) {
+            $feed = IcalFeed::where('property_id', $property->id)->find($feedId);
+            if (! $feed || ($url ?? '') === (string) $feed->import_url) {
+                continue;
+            }
+            $feed->update(['import_url' => $url ?: null, 'last_error' => null, 'last_synced_at' => null, 'last_event_count' => 0]);
+            AuditLog::record('ical.link', $feed, null, ['channel' => $feed->channel, 'set' => (bool) $url], $property->id);
+            if ($url) {
+                $r = $sync->import($feed->load('property', 'roomType'));
+                $checked[] = IcalFeed::CHANNELS[$feed->channel].': '.($r['errors'] ? 'problem, see below' : "{$feed->fresh()->last_event_count} booking(s) read");
+            }
+        }
+
+        return back()->with('ok', 'Calendar links saved.'.($checked ? ' '.implode('; ', $checked).'.' : ''));
+    }
+
+    public function syncIcal(Property $property, IcalSync $sync)
+    {
+        $n = 0;
+        foreach (IcalFeed::where('property_id', $property->id)->whereNotNull('import_url')->with('property', 'roomType')->get() as $feed) {
+            $sync->import($feed);
+            $n++;
+        }
+
+        return back()->with('ok', "Read {$n} calendar(s) now.");
     }
 
     private function queueFullSync(ChannelConnection $c): void
