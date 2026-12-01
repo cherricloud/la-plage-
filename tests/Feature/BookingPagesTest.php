@@ -21,7 +21,7 @@ class BookingPagesTest extends PmsTestCase
 
     public function test_guest_can_hold_and_reach_the_payment_page(): void
     {
-        config(['services.razorpay' => ['key_id' => 'rzp_test_x', 'key_secret' => 'sek', 'webhook_secret' => 'w']]);
+        config(['services.payments.gateway' => 'razorpay', 'services.razorpay' => ['key_id' => 'rzp_test_x', 'key_secret' => 'sek', 'webhook_secret' => 'w']]);
         Http::fake(['api.razorpay.com/*' => Http::response(['id' => 'order_P1'])]);
         $s = ['arrival' => now()->addDays(3)->toDateString(), 'departure' => now()->addDays(5)->toDateString(), 'adults' => 2, 'children' => 0];
 

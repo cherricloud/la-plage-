@@ -9,6 +9,7 @@ use App\Models\RoomType;
 use App\Services\BookingService;
 use App\Services\InventoryService;
 use App\Services\PricingService;
+use App\Services\CashfreeService;
 use App\Services\RazorpayService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -135,9 +136,30 @@ class BookingPageController extends Controller
         if ($r->status !== 'hold') {
             return redirect()->route('book.done', $code);
         }
-        $order = $this->razorpay->createOrder($r);
+        $order = config('services.payments.gateway') === 'razorpay'
+            ? $this->razorpay->createOrder($r)
+            : app(CashfreeService::class)->createOrder($r);
 
         return view('book.pay', ['r' => $r->load('rooms.roomType.property', 'guest'), 'order' => $order]);
+    }
+
+    /** Cashfree sends the guest back here; we check with Cashfree before showing "confirmed". */
+    public function returned(Request $request, string $code, CashfreeService $cashfree)
+    {
+        $r = $this->ownBooking($request, $code);
+        $orderId = (string) $request->query('order_id');
+        if ($orderId && $r->payments()->where('method', 'cashfree')->where('gateway_order_id', $orderId)->exists()) {
+            try {
+                $cashfree->sync($orderId);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+        if ($r->fresh()->status === 'hold') {
+            return redirect()->route('book.pay', $code)->withErrors(['payment' => 'The payment did not complete. You can try again.']);
+        }
+
+        return redirect()->route('book.done', $code);
     }
 
     public function done(Request $request, string $code)

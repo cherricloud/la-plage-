@@ -71,6 +71,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
       @endforeach
     </select>
     @endif
+    @if(auth()->user()->is_owner)<a class="btn sm ghost" href="{{ route('staff.settings') }}">Settings</a>@endif
     <form method="post" action="{{ route('logout') }}">@csrf<button class="btn sm ghost">Sign out</button></form>
   </div>
 </header>

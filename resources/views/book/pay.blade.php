@@ -7,7 +7,7 @@
 <section class="card">
   <h1>Pay ₹{{ number_format((float) $r->grand_total, 2) }}</h1>
   <p>Your stay is held until <strong>{{ $r->hold_expires_at->timezone('Asia/Kolkata')->format('g:i a') }}</strong>. Pay by UPI, card, net banking or wallet.</p>
-  <button class="btn gold" id="pay" type="button">Pay securely with Razorpay</button>
+  <button class="btn gold" id="pay" type="button">Pay securely</button>
   <p class="mute" id="msg" aria-live="polite"></p>
 </section>
 <aside class="card">
@@ -20,6 +20,18 @@
   </table>
 </aside>
 </div>
+@if(($order['gateway'] ?? 'razorpay') === 'cashfree')
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+<script>
+{
+const order = @json($order);
+document.getElementById('pay').addEventListener('click', () => {
+  document.getElementById('msg').textContent = 'Opening secure payment…';
+  Cashfree({ mode: order.mode }).checkout({ paymentSessionId: order.payment_session_id, redirectTarget: '_self' });
+});
+}
+</script>
+@else
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 {
@@ -44,4 +56,5 @@ document.getElementById('pay').addEventListener('click', () => {
 });
 }
 </script>
+@endif
 @endsection

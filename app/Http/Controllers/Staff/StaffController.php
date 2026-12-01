@@ -12,7 +12,6 @@ use App\Models\Payment;
 use App\Models\Property;
 use App\Models\Reservation;
 use App\Models\Room;
-use App\Services\RazorpayService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 
@@ -103,13 +102,13 @@ class StaffController extends Controller
         return back()->with('ok', $done[$action]);
     }
 
-    public function refund(Request $request, Property $property, Payment $payment, RazorpayService $rzp)
+    public function refund(Request $request, Property $property, Payment $payment)
     {
         abort_unless($payment->reservation->property_id == $property->id, 404);
         $amount = (float) $request->validate(['amount' => 'required|numeric|min:1'])['amount'];
-        $rzp->refund($payment, $amount);
+        $payment->refundOnline($amount);
 
-        return back()->with('ok', 'Refund sent to Razorpay.');
+        return back()->with('ok', 'Refund sent to '.ucfirst($payment->method).'.');
     }
 
     public function invoice(Property $property, Invoice $invoice)

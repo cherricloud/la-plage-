@@ -13,6 +13,7 @@ Route::get('/roomdetails', [B::class, 'legacyRoom']);
 Route::get('/stays/{slug}/book/{plan}', [B::class, 'guestForm'])->name('book.guest');
 Route::post('/stays/{slug}/book/{plan}', [B::class, 'hold'])->middleware('throttle:10,1')->name('book.hold');
 Route::get('/booking/{code}/pay', [B::class, 'pay'])->name('book.pay');
+Route::get('/booking/{code}/return', [B::class, 'returned'])->name('book.return');
 Route::get('/booking/{code}', [B::class, 'done'])->name('book.done');
 
 // Calendar link the OTAs read (secret token in the URL, no login)
@@ -33,6 +34,9 @@ Route::post('/staff/logout', [StaffAuth::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->prefix('staff')->group(function () {
     Route::get('/', [S::class, 'home'])->name('staff.home');
+    Route::get('settings', [\App\Http\Controllers\Staff\SettingsController::class, 'show'])->name('staff.settings');
+    Route::post('settings', [\App\Http\Controllers\Staff\SettingsController::class, 'update'])->name('staff.settings.update');
+    Route::post('settings/test-cashfree', [\App\Http\Controllers\Staff\SettingsController::class, 'testCashfree'])->middleware('throttle:10,1')->name('staff.settings.cashfree');
     Route::prefix('p/{property}')->group(function () {
         Route::get('/', [S::class, 'today'])->middleware('property:view')->name('staff.today');
         Route::get('reservations', [S::class, 'reservations'])->middleware('property:view')->name('staff.reservations');

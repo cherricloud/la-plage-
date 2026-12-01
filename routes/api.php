@@ -6,10 +6,10 @@ use App\Http\Controllers\Api\Admin\InvoiceController;
 use App\Http\Controllers\Api\Admin\ReservationController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\Public\BookingEngineController;
+use App\Http\Controllers\Api\Public\CashfreeController;
 use App\Http\Controllers\Api\Public\PaymentController;
 use App\Models\Payment;
 use App\Models\Property;
-use App\Services\RazorpayService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -19,9 +19,13 @@ Route::prefix('v2/public')->middleware('throttle:60,1')->group(function () {
     Route::post('properties/{slug}/hold', [BookingEngineController::class, 'hold'])->middleware('throttle:10,1');
     Route::post('reservations/{code}/razorpay-order', [PaymentController::class, 'order'])->middleware('throttle:10,1');
     Route::post('reservations/{code}/razorpay-verify', [PaymentController::class, 'verify'])->middleware('throttle:10,1');
+    // Cashfree: order gives the payment_session_id for Cashfree's JS checkout; verify asks Cashfree whether it was paid
+    Route::post('reservations/{code}/cashfree-order', [CashfreeController::class, 'order'])->middleware('throttle:10,1');
+    Route::post('reservations/{code}/cashfree-verify', [CashfreeController::class, 'verify'])->middleware('throttle:20,1');
 });
 
 Route::post('v2/webhooks/razorpay', [PaymentController::class, 'webhook']);
+Route::post('v2/webhooks/cashfree', [CashfreeController::class, 'webhook']);
 
 // Staff app: one login, every property the user has a role at
 Route::prefix('v2')->group(function () {
@@ -41,10 +45,10 @@ Route::prefix('v2')->group(function () {
             Route::post('reservations/{reservation}/check-out', [ReservationController::class, 'checkOut'])->middleware('property:front_desk');
             Route::post('reservations/{reservation}/charges', [ReservationController::class, 'addCharge'])->middleware('property:front_desk');
             Route::post('reservations/{reservation}/payments', [ReservationController::class, 'addPayment'])->middleware('property:payments');
-            Route::post('payments/{payment}/refund', function (Request $request, Property $property, Payment $payment, RazorpayService $rzp) {
+            Route::post('payments/{payment}/refund', function (Request $request, Property $property, Payment $payment) {
                 abort_unless($payment->reservation->property_id == $property->id, 404);
 
-                return $rzp->refund($payment, (float) $request->validate(['amount' => 'required|numeric|min:1'])['amount']);
+                return $payment->refundOnline((float) $request->validate(['amount' => 'required|numeric|min:1'])['amount']);
             })->middleware('property:refunds');
             Route::post('reservations/{reservation}/invoices', [InvoiceController::class, 'store'])->middleware('property:invoices');
 
