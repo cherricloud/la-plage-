@@ -105,9 +105,9 @@
       <span>{{ $p->created_at->timezone('Asia/Kolkata')->format('d M, H:i') }} · {{ strtoupper($p->method) }} @if($p->reference)<span class="mute">{{ $p->reference }}</span>@endif <span class="pill">{{ str_replace('_', ' ', $p->status) }}</span></span>
       <span>₹{{ number_format($p->amount, 2) }}@if($p->refunded_amount > 0) <span class="mute">(refunded ₹{{ number_format($p->refunded_amount, 2) }})</span>@endif</span>
     </div>
-    @if($p->method === 'razorpay' && $p->status !== 'refunded' && $u->canAt('refunds', $property->id))
-    <details><summary class="mute">Refund this Razorpay payment</summary>
-      <form method="post" action="{{ route('staff.refund', [$property, $p]) }}" class="row" onsubmit="return confirm('Send this refund to the guest through Razorpay?')">
+    @if(in_array($p->method, ['razorpay', 'cashfree']) && in_array($p->status, ['captured', 'partially_refunded']) && $u->canAt('refunds', $property->id))
+    <details><summary class="mute">Refund this {{ ucfirst($p->method) }} payment</summary>
+      <form method="post" action="{{ route('staff.refund', [$property, $p]) }}" class="row" onsubmit="return confirm('Send this refund to the guest's original payment method?')">
         @csrf<div><label for="ra{{ $p->id }}">Amount</label><input id="ra{{ $p->id }}" name="amount" type="number" step="0.01" min="1" max="{{ $p->amount - $p->refunded_amount }}" required></div><div><button class="btn red sm">Refund</button></div>
       </form>
     </details>

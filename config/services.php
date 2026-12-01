@@ -40,6 +40,30 @@ return [
         'key' => env('CHANNEX_API_KEY'),
     ],
 
+    // Which gateway the website uses: cashfree (default) or razorpay
+    'payments' => ['gateway' => env('PAYMENT_GATEWAY', 'cashfree')],
+
+    'cashfree' => [
+        'env' => env('CASHFREE_ENV', 'sandbox'), // sandbox or production
+        'app_id' => env('CASHFREE_APP_ID'),
+        'secret_key' => env('CASHFREE_SECRET_KEY'),
+    ],
+
+    // WhatsApp through Wati: API endpoint and token from Wati → API Docs
+    'wati' => [
+        'url' => env('WATI_API_URL'),
+        'token' => env('WATI_TOKEN'),
+        'owner_phone' => env('WATI_OWNER_PHONE'),
+    ],
+
+    // SMS (India needs DLT-registered sender and templates)
+    'sms' => [
+        'provider' => env('SMS_PROVIDER'),
+        'api_key' => env('SMS_API_KEY'),
+        'sender' => env('SMS_SENDER'),
+        'dlt_entity_id' => env('SMS_DLT_ENTITY_ID'),
+    ],
+
     'razorpay' => [
         'key_id' => env('RAZORPAY_KEY_ID'),
         'key_secret' => env('RAZORPAY_KEY_SECRET'),
